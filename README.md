@@ -198,8 +198,11 @@ sufficient.
 
 September 28 approaches the same system from the other direction, and the code
 lives in `identify/` rather than `ml/` because it fits the interaction rules
-directly instead of learning them. `sim/` and `ml/` are copied forward
-unchanged.
+directly instead of learning them. `sim/` and `ml/` are carried forward with
+additions: `sim/boids/sweep.py` plans, runs in shards, and verifies a
+parameter sweep (`plan`, `run`, `verify`), and `ml/arms.py` defines thirteen
+architecture arms for the edge classifier, a reference model plus twelve that
+each change exactly one thing against it.
 
 The simulation records every generating parameter of every run, which makes it
 an exact verifier and not only a data source. The acceleration is linear in
@@ -242,6 +245,8 @@ identify/manifest.py    controlled sweeps, written without touching sim/
 identify/experiment.py  the sampling rate experiment and its aggregation
 identify/eiv.py         attributes the weight bias to the noise that causes it
 identify/weak.py        the integral formulation, which never differentiates
+identify/plan_dt_sweep.py  plans the sampling rate sweep
+identify/threerule.yaml    the base config, with only the three classic rules on
 ```
 
 `weak.py` is the one to read after `tripwires.py`. Differencing positions to
@@ -279,9 +284,22 @@ The pipeline was gated on two simulated systems with known rules (`truth.py`),
 where the true features recover the true weights to about 1e-15, and then run
 on the laboratory midge swarm trajectories of Sinhuber et al., Scientific Data
 2019 (`midges.py`), with four swarms held out for a single final test. In that
-pilot the model's best rule and the baseline tied on the held out swarms, and
-on simulated boids no model recovered the true rule, which a fixed library
-does easily. Both outcomes are reported as found.
+October 2 pilot, run with Claude models only, the model's best rule and the
+baseline tied on the held out swarms, and on simulated boids no model
+recovered the true rule, which a fixed library does easily.
+
+A later benchmark, finished October 10, compared models from Anthropic, OpenAI
+and Google (`claude-sonnet-5-5`, `gpt-6.1-sol` and `gemini-3.1-pro-preview`)
+over 4,320 candidates, asking each either for a whole rule or for a library of
+candidate terms that the regression selects from. Whole rules stayed far below
+the free sparse regression baseline on simulated boids, validation R^2 0.41 to
+0.63 against 0.994. One library run in six recovered the exact boids rule, its
+terms, weights and radii, blind, at validation R^2 0.999. On the real midges no
+model beat the baseline on the one time held out test by more than 0.004 R^2.
+In a follow up on October 11, where each model inspects the data with code and
+calls the verifier itself, three of six runs, from two of the three models,
+reached validation R^2 1.000. The benchmark code is not part of this public
+copy. Every outcome is reported as found.
 
 Run from the repository root, for example
 `python -m discover.cli prepare-sim --system well` and
